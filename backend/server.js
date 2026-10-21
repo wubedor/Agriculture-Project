@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 
@@ -14,19 +14,16 @@ const agentRoutes = require("./routes/agentRoutes");
 
 const app = express();
 
-// ===============================
-// CORS
-// ===============================
-
 const allowedOrigins = [
   "https://agricproject.vercel.app",
   "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
 ];
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests without an Origin header
-    // (Postman, server-to-server requests, etc.)
     if (!origin) {
       return callback(null, true);
     }
@@ -38,36 +35,14 @@ const corsOptions = {
     console.log("Blocked CORS origin:", origin);
     return callback(new Error("Not allowed by CORS"));
   },
-
   credentials: true,
-
-  methods: [
-    "GET",
-    "POST",
-    "PUT",
-    "PATCH",
-    "DELETE",
-    "OPTIONS",
-  ],
-
-  allowedHeaders: [
-    "Content-Type",
-    "Authorization",
-  ],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
 };
 
 app.use(cors(corsOptions));
-
-// ===============================
-// BODY PARSING
-// ===============================
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// ===============================
-// HEALTH CHECK
-// ===============================
 
 app.get("/", (req, res) => {
   res.json({
@@ -76,19 +51,11 @@ app.get("/", (req, res) => {
   });
 });
 
-// ===============================
-// API ROUTES
-// ===============================
-
 app.use("/api/auth", authRoutes);
 app.use("/api/listings", listingRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/buyer-requests", buyerRequestRoutes);
 app.use("/api/agent", agentRoutes);
-
-// ===============================
-// 404
-// ===============================
 
 app.use((req, res) => {
   res.status(404).json({
@@ -96,10 +63,6 @@ app.use((req, res) => {
     message: `Route not found: ${req.method} ${req.originalUrl}`,
   });
 });
-
-// ===============================
-// ERROR HANDLER
-// ===============================
 
 app.use((err, req, res, next) => {
   console.error("SERVER ERROR:");
@@ -111,20 +74,22 @@ app.use((err, req, res, next) => {
   });
 });
 
-// ===============================
-// START SERVER
-// ===============================
-
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
+    if (!process.env.MONGO_URI) {
+      throw new Error("Missing MONGO_URI in environment variables");
+    }
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error("Missing JWT_SECRET in environment variables");
+    }
+
     await connectDB();
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(
-        `AgriConnect AI server running on port ${PORT}`
-      );
+      console.log(`AgriConnect AI server running on port ${PORT}`);
     });
   } catch (error) {
     console.error("Failed to start server:", error);

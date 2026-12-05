@@ -8,10 +8,15 @@ import {
   Sprout,
 } from "lucide-react";
 
+<<<<<<< HEAD
 import VoiceButton from "../components/ui/VoiceButton";
 import { useVoiceDictation } from "../hooks/useVoiceDictation";
 
 const API_URL = "/api";
+=======
+const API_URL =
+  import.meta.env.VITE_API_URL || "/api";
+>>>>>>> 1de1d13178a101ea65b30ba5e6b940a6ccbefb7c
 
 export default function SellProduce({ user, onNavigate }) {
   const [form, setForm] = useState({
@@ -21,7 +26,6 @@ export default function SellProduce({ user, onNavigate }) {
     minPrice: "",
     town: user?.location?.town || "",
     region: user?.location?.region || "",
-    description: "",
     harvestDate: "",
     availableUntil: "",
   });
@@ -144,9 +148,6 @@ export default function SellProduce({ user, onNavigate }) {
               region: form.region.trim(),
             },
 
-            description:
-              form.description.trim(),
-
             harvestDate:
               form.harvestDate || undefined,
 
@@ -178,7 +179,6 @@ export default function SellProduce({ user, onNavigate }) {
         minPrice: "",
         town: user?.location?.town || "",
         region: user?.location?.region || "",
-        description: "",
         harvestDate: "",
         availableUntil: "",
       });
@@ -537,6 +537,7 @@ export default function SellProduce({ user, onNavigate }) {
         </div>
 
         {/* ==========================================
+<<<<<<< HEAD
             DESCRIPTION
         ========================================== */}
 
@@ -572,6 +573,8 @@ export default function SellProduce({ user, onNavigate }) {
         </div>
 
         {/* ==========================================
+=======
+>>>>>>> 1de1d13178a101ea65b30ba5e6b940a6ccbefb7c
             ERROR
         ========================================== */}
 

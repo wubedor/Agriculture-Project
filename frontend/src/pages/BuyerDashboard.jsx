@@ -9,14 +9,14 @@ import {
   ShoppingCart,
   TrendingUp,
   Users,
-  Zap,
 } from "lucide-react";
 
 import StatCard from "../components/ui/StatCard";
 import Badge from "../components/ui/Badge";
 import SectionHeader from "../components/ui/SectionHeader";
 
-const API_URL = "/api";
+const API_URL =
+  import.meta.env.VITE_API_URL || "/api";
 
 export default function BuyerDashboard({ user, onNavigate }) {
   const [requests, setRequests] = useState([]);
@@ -110,12 +110,16 @@ export default function BuyerDashboard({ user, onNavigate }) {
     );
   }
 
-  const openRequests = requests.filter(
-    (request) => request.status === "open"
+  const openRequests = requests.filter((request) =>
+    ["pending", "matched"].includes(request.status)
+  );
+
+  const matchedRequests = requests.filter(
+    (request) => request.status === "matched"
   );
 
   const completedRequests = requests.filter(
-    (request) => request.status === "fulfilled"
+    (request) => request.status === "completed"
   );
 
   return (
@@ -160,10 +164,11 @@ export default function BuyerDashboard({ user, onNavigate }) {
             </button>
 
             <button
-              onClick={() => onNavigate("marketplace")}
-              className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              onClick={() => onNavigate("agent")}
+              className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-white px-5 py-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
             >
-              Browse marketplace
+              <Bot size={18} />
+              Run AI agent
             </button>
 
           </div>
@@ -195,9 +200,9 @@ export default function BuyerDashboard({ user, onNavigate }) {
         />
 
         <StatCard
-          label="Farmers found"
-          value="—"
-          change="Matching system ready"
+          label="Farmer matches"
+          value={matchedRequests.length}
+          change="Ready for outreach"
           icon={Users}
           tone="purple"
         />
@@ -330,94 +335,7 @@ export default function BuyerDashboard({ user, onNavigate }) {
           )}
 
         </div>
-
-      </section>
-
-      {/* =====================================
-          AI AGENT
-      ====================================== */}
-
-      <section className="rounded-3xl border border-slate-200 bg-slate-950 p-6 text-white shadow-sm">
-
-        <div className="flex items-center justify-between">
-
-          <div>
-
-            <Badge>
-              Buyer Agent
-            </Badge>
-
-            <h3 className="mt-3 text-xl font-extrabold">
-              Working for you
-            </h3>
-
-          </div>
-
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
-            <Bot
-              size={20}
-              className="text-emerald-300"
-            />
-          </span>
-
-        </div>
-
-        <div className="mt-7 space-y-5">
-
-          <div className="flex gap-3">
-
-            <div className="pt-1 text-[10px] font-bold text-slate-500">
-              NOW
-            </div>
-
-            <div className="relative flex-1 border-l border-white/10 pl-4">
-
-              <div className="absolute -left-1.5 top-1 h-3 w-3 rounded-full bg-emerald-400 ring-4 ring-slate-950" />
-
-              <p className="text-sm font-bold">
-                Buyer account connected
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">
-                Your buying activity is connected.
-              </p>
-
-            </div>
-
-          </div>
-
-          <div className="flex gap-3">
-
-            <div className="pt-1 text-[10px] font-bold text-slate-500">
-              READY
-            </div>
-
-            <div className="relative flex-1 border-l border-white/10 pl-4">
-
-              <div className="absolute -left-1.5 top-1 h-3 w-3 rounded-full bg-emerald-400 ring-4 ring-slate-950" />
-
-              <p className="text-sm font-bold">
-                Farmer matching
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">
-                AI can match your demand with available produce.
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        <button
-          onClick={() => onNavigate("agent")}
-          className="mt-7 w-full rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-50"
-        >
-          Open agent workspace
-        </button>
-
-      </section>
+</section>
 
       {/* =====================================
           QUICK ACTIONS
@@ -465,17 +383,17 @@ export default function BuyerDashboard({ user, onNavigate }) {
           onClick={() => onNavigate("agent")}
           className="rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-emerald-200"
         >
-          <Zap
+          <Bot
             size={24}
             className="text-emerald-600"
           />
 
           <h3 className="mt-4 font-extrabold">
-            AI Matching
+            AI Agent
           </h3>
 
           <p className="mt-1 text-sm text-slate-500">
-            Let AgriConnect find suitable produce for you.
+            Match your request to farmers and draft outreach.
           </p>
         </button>
 

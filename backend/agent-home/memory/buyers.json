@@ -1,5 +1,6 @@
 [
   {
+<<<<<<< HEAD
     "id": "6ada7ed16ad0f7f27cc608e0",
     "name": "Emmanuel Anum",
     "crop": "tomatoes",
@@ -7,5 +8,15 @@
     "quantity": 400,
     "town": "Accra",
     "verified": true
+=======
+    "id": "6af0b4a2fca48ea81378b589",
+    "name": "Abigail Appiah",
+    "crop": "millet",
+    "pricePerKg": 24,
+    "quantity": 20,
+    "town": "Accra",
+    "verified": true,
+    "fitScore": 96
+>>>>>>> 1de1d13178a101ea65b30ba5e6b940a6ccbefb7c
   }
 ]

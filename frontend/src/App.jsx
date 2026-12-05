@@ -28,6 +28,7 @@ import BuyerDashboard from "./pages/BuyerDashboard";
 import SellProduce from "./pages/SellProduce";
 import Marketplace from "./pages/Marketplace";
 import AgentPage from "./pages/AgentPage";
+import BuyerAgentPage from "./pages/BuyerAgentPage";
 import Buyers from "./pages/Buyers";
 import Analytics from "./pages/Analytics";
 import SettingsPage from "./pages/SettingsPage";
@@ -507,19 +508,25 @@ export default function App() {
       // ======================================
 
       case "agent":
-        if (
-          user?.role !== "farmer" &&
-          user?.role !== "buyer"
-        ) {
-          return dashboardPage;
+        if (user?.role === "farmer") {
+          return (
+            <AgentPage
+              user={user}
+              onNavigate={navigate}
+            />
+          );
         }
 
-        return (
-          <AgentPage
-            user={user}
-            onNavigate={navigate}
-          />
-        );
+        if (user?.role === "buyer") {
+          return (
+            <BuyerAgentPage
+              user={user}
+              onNavigate={navigate}
+            />
+          );
+        }
+
+        return dashboardPage;
 
       // ======================================
       // FARMER

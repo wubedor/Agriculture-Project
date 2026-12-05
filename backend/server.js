@@ -11,9 +11,13 @@ const listingRoutes = require("./routes/listingRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const buyerRequestRoutes = require("./routes/buyerRequestRoutes");
 const agentRoutes = require("./routes/agentRoutes");
+const outreachRoutes = require("./routes/outreachRoutes");
+const interestRoutes = require("./routes/interestRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 
 const app = express();
 
+<<<<<<< HEAD
 const allowedOrigins = [
   "https://agriculture-project-iit5.vercel.app",
   "https://agricproject.vercel.app",
@@ -34,12 +38,35 @@ app.use(
       console.warn("Blocked CORS origin:", origin);
       return callback(new Error("Origin not allowed by CORS"));
     },
+=======
+// ==========================================
+// CORS CONFIGURATION
+// ==========================================
+const allowedOrigins = [
+  "https://agriculture-project-pz8n.vercel.app",
+  "http://localhost:5173",
+];
+
+if (process.env.CLIENT_URL) {
+  allowedOrigins.push(process.env.CLIENT_URL);
+}
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+>>>>>>> 1de1d13178a101ea65b30ba5e6b940a6ccbefb7c
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
+<<<<<<< HEAD
+=======
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+>>>>>>> 1de1d13178a101ea65b30ba5e6b940a6ccbefb7c
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -69,7 +96,11 @@ app.use("/api/listings", listingRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/buyer-requests", buyerRequestRoutes);
 app.use("/api/agent", agentRoutes);
+app.use("/api/outreach", outreachRoutes);
+app.use("/api/interests", interestRoutes);
+app.use("/api/notifications", notificationRoutes);
 
+<<<<<<< HEAD
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -114,3 +145,45 @@ async function startServer() {
 }
 
 startServer();
+=======
+// ==========================================
+// HEALTH CHECK
+// ==========================================
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "AgriConnect AI backend is running",
+  });
+});
+
+// ==========================================
+// UNKNOWN API ROUTE
+// ==========================================
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "API route not found",
+  });
+});
+
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+app.use((error, req, res, next) => {
+  console.error("Unhandled server error:", error);
+
+  res.status(500).json({
+    success: false,
+    message: "Internal server error",
+  });
+});
+
+// ==========================================
+// SERVER
+// ==========================================
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`AgriConnect AI server running on port ${PORT}`);
+});
+>>>>>>> 1de1d13178a101ea65b30ba5e6b940a6ccbefb7c

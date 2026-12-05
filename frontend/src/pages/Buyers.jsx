@@ -16,7 +16,8 @@ import SectionHeader from "../components/ui/SectionHeader";
 import VoiceButton from "../components/ui/VoiceButton";
 import { useVoiceDictation } from "../hooks/useVoiceDictation";
 
-const API_URL = "/api";
+const API_URL =
+  import.meta.env.VITE_API_URL || "/api";
 
 export default function Buyers({ onRegisterBuyer }) {
   const [buyers, setBuyers] = useState([]);

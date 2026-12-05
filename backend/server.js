@@ -15,6 +15,7 @@ const agentRoutes = require("./routes/agentRoutes");
 const app = express();
 
 const allowedOrigins = [
+  "https://agriculture-project-iit5.vercel.app",
   "https://agricproject.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -22,32 +23,43 @@ const allowedOrigins = [
   "http://127.0.0.1:5174",
 ];
 
-const corsOptions = {
-  origin: function (origin, callback) {
-    if (!origin) {
-      return callback(null, true);
-    }
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+      console.warn("Blocked CORS origin:", origin);
+      return callback(new Error("Origin not allowed by CORS"));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
-    console.log("Blocked CORS origin:", origin);
-    return callback(new Error("Not allowed by CORS"));
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-};
-
-app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     message: "AgriConnect AI backend is running",
+  });
+});
+
+app.get("/api", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "AgriConnect AI API is running",
+    routes: [
+      "/api/auth",
+      "/api/listings",
+      "/api/dashboard",
+      "/api/buyer-requests",
+      "/api/agent",
+    ],
   });
 });
 
@@ -65,8 +77,11 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error("SERVER ERROR:");
-  console.error(err);
+  console.error("SERVER ERROR:", err);
+
+  if (res.headersSent) {
+    return next(err);
+  }
 
   res.status(err.status || 500).json({
     success: false,
@@ -76,14 +91,14 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
+async function startServer() {
   try {
     if (!process.env.MONGO_URI) {
-      throw new Error("Missing MONGO_URI in environment variables");
+      throw new Error("Missing MONGO_URI environment variable");
     }
 
     if (!process.env.JWT_SECRET) {
-      throw new Error("Missing JWT_SECRET in environment variables");
+      throw new Error("Missing JWT_SECRET environment variable");
     }
 
     await connectDB();
@@ -92,9 +107,9 @@ const startServer = async () => {
       console.log(`AgriConnect AI server running on port ${PORT}`);
     });
   } catch (error) {
-    console.error("Failed to start server:", error);
+    console.error("Failed to start AgriConnect AI server:", error);
     process.exit(1);
   }
-};
+}
 
 startServer();

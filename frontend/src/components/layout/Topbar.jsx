@@ -1,10 +1,34 @@
 import { useState } from "react";
 import { Menu, Bell, Bot, Search, LogOut, UserRound } from "lucide-react";
 
+import VoiceButton from "../ui/VoiceButton";
+import {
+  useVoiceDictation,
+  SUPPORTED_LANGUAGES,
+  getSpeechLanguage,
+  setSpeechLanguage,
+} from "../../hooks/useVoiceDictation";
+
 export default function Topbar({ onMenu, onAgent, user, onLogout, onNavigate }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [speechLanguage, setSpeechLanguageState] = useState(
+    getSpeechLanguage()
+  );
+
+  // ==========================================
+  // VOICE DICTATION
+  // ==========================================
+
+  const { listeningField, startDictation } =
+    useVoiceDictation(null);
+
+  const handleLanguageChange = (e) => {
+    const code = e.target.value;
+    setSpeechLanguageState(code);
+    setSpeechLanguage(code);
+  };
 
   const submitSearch = (e) => {
     e.preventDefault();
@@ -32,8 +56,33 @@ export default function Topbar({ onMenu, onAgent, user, onLogout, onNavigate }) 
             className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
             placeholder="Search crops, buyers, listings..."
           />
+          <VoiceButton
+                        isListening={listeningField === "search"}
+                        isAnyListening={listeningField !== null}
+            disabled={false}
+            onClick={() =>
+              startDictation("search", setQuery)
+            }
+            title="Speak your search"
+          />
           <kbd className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] text-slate-400">⌘ K</kbd>
         </form>
+
+        {/* LANGUAGE SELECTOR */}
+        <div className="hidden items-center lg:flex">
+          <select
+            value={speechLanguage}
+            onChange={handleLanguageChange}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 outline-none focus:border-emerald-500"
+            title="Voice input language"
+          >
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <option key={lang.code} value={lang.code}>
+                {lang.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <button onClick={onAgent} className="hidden items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/15 hover:bg-emerald-700 sm:flex">

@@ -10,6 +10,9 @@ const authorizeRoles = (...allowedRoles) => {
       });
     }
 
+    console.log("DEBUG: User role:", req.user.role);
+    console.log("DEBUG: Allowed roles:", allowedRoles);
+
     // ==========================================
     // ONLY ALLOW VALID SYSTEM ROLES
     // ==========================================

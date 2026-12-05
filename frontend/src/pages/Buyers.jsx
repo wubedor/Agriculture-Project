@@ -13,6 +13,8 @@ import {
 
 import Badge from "../components/ui/Badge";
 import SectionHeader from "../components/ui/SectionHeader";
+import VoiceButton from "../components/ui/VoiceButton";
+import { useVoiceDictation } from "../hooks/useVoiceDictation";
 
 const API_URL = "/api";
 
@@ -24,6 +26,13 @@ export default function Buyers({ onRegisterBuyer }) {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // ==========================================
+  // VOICE DICTATION
+  // ==========================================
+
+  const { listeningField, startDictation } =
+    useVoiceDictation(setError);
 
   // ==========================================
   // LOAD REAL BUYERS FROM BACKEND
@@ -113,6 +122,16 @@ export default function Buyers({ onRegisterBuyer }) {
           }
           className="w-full text-sm outline-none"
           placeholder="Search registered buyers..."
+        />
+
+        <VoiceButton
+                        isListening={listeningField === "search"}
+                        isAnyListening={listeningField !== null}
+          disabled={loading}
+          onClick={() =>
+            startDictation("search", setQuery)
+          }
+          title="Speak your search"
         />
       </div>
 

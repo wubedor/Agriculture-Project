@@ -4,6 +4,16 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { normalizePhone, phoneVariants } = require("../utils/phone");
 
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret || secret.trim() === "") {
+    throw new Error("JWT_SECRET is missing from the environment");
+  }
+
+  return secret;
+};
+
 // ==========================================
 // CREATE JWT TOKEN
 // ==========================================
@@ -13,7 +23,7 @@ const generateToken = (user) => {
       id: user._id,
       role: user.role,
     },
-    process.env.JWT_SECRET,
+    getJwtSecret(),
     {
       expiresIn: "7d",
     }
@@ -32,12 +42,17 @@ const registerUser = async (req, res) => {
       password,
       role,
       location,
-    } = req.body;
+    } = req.body || {};
+
+    const cleanName = String(name || "").trim();
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanPhone = String(phone || "").trim();
+    const cleanRole = String(role || "").trim().toLowerCase();
 
     // ==========================================
     // CHECK REQUIRED FIELDS
     // ==========================================
-    if (!name || !email || !phone || !password) {
+    if (!cleanName || !cleanEmail || !cleanPhone || !password) {
       return res.status(400).json({
         success: false,
         message: "Name, email, phone and password are required",
@@ -47,7 +62,7 @@ const registerUser = async (req, res) => {
     // ==========================================
     // ONLY FARMER AND BUYER ARE ALLOWED
     // ==========================================
-    if (!role || !["farmer", "buyer"].includes(role)) {
+    if (!["farmer", "buyer"].includes(cleanRole)) {
       return res.status(400).json({
         success: false,
         message: "Please select either farmer or buyer",
@@ -57,23 +72,25 @@ const registerUser = async (req, res) => {
     // ==========================================
     // CHECK PASSWORD LENGTH
     // ==========================================
-    if (password.length < 6) {
+    if (String(password).length < 6) {
       return res.status(400).json({
         success: false,
         message: "Password must be at least 6 characters",
       });
     }
 
-    // ==========================================
-    // NORMALIZE EMAIL
-    // ==========================================
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedLocation = {
+      town: String(location?.town || "").trim(),
+      region: String(location?.region || "").trim(),
+      latitude: location?.latitude,
+      longitude: location?.longitude,
+    };
 
     // ==========================================
     // CHECK IF EMAIL ALREADY EXISTS
     // ==========================================
     const existingEmail = await User.findOne({
-      email: normalizedEmail,
+      email: cleanEmail,
     });
 
     if (existingEmail) {
@@ -87,7 +104,7 @@ const registerUser = async (req, res) => {
     // CHECK IF PHONE ALREADY EXISTS
     // ==========================================
     const existingPhone = await User.findOne({
-      phone: { $in: phoneVariants(phone) },
+      phone: { $in: phoneVariants(cleanPhone) },
     });
 
     if (existingPhone) {
@@ -100,23 +117,18 @@ const registerUser = async (req, res) => {
     // ==========================================
     // HASH PASSWORD
     // ==========================================
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(String(password), 10);
 
     // ==========================================
     // CREATE USER
     // ==========================================
     const user = await User.create({
-      name: name.trim(),
-      email: normalizedEmail,
-      phone: normalizePhone(phone),
+      name: cleanName,
+      email: cleanEmail,
+      phone: normalizePhone(cleanPhone),
       password: hashedPassword,
-      role,
-      location: {
-        town: location?.town?.trim() || "",
-        region: location?.region?.trim() || "",
-        latitude: location?.latitude,
-        longitude: location?.longitude,
-      },
+      role: cleanRole,
+      location: normalizedLocation,
     });
 
     // ==========================================
@@ -166,7 +178,7 @@ const registerUser = async (req, res) => {
     // ==========================================
     res.status(500).json({
       success: false,
-      message: "Server error during registration",
+      message: error.message || "Server error during registration",
     });
   }
 };
@@ -176,12 +188,13 @@ const registerUser = async (req, res) => {
 // ==========================================
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
+    const cleanEmail = String(email || "").trim().toLowerCase();
 
     // ==========================================
     // CHECK REQUIRED FIELDS
     // ==========================================
-    if (!email || !password) {
+    if (!cleanEmail || !password) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -192,7 +205,7 @@ const loginUser = async (req, res) => {
     // FIND USER
     // ==========================================
     const user = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: cleanEmail,
     });
 
     if (!user) {
@@ -233,7 +246,7 @@ const loginUser = async (req, res) => {
     }
 
     const passwordMatch = await bcrypt.compare(
-      password,
+      String(password),
       user.password
     );
 
@@ -271,7 +284,7 @@ const loginUser = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Server error during login",
+      message: error.message || "Server error during login",
     });
   }
 };

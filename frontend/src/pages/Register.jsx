@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   LockKeyhole,
@@ -19,6 +19,35 @@ const API_URL = (
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000/api"
 ).replace(/\/$/, "");
+
+// ==========================================
+// VOICE BUTTON COMPONENT
+// ==========================================
+
+function VoiceButton({
+  fieldName,
+  isListening,
+  disabled,
+  onClick,
+  title,
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`shrink-0 rounded-xl p-2 transition disabled:cursor-not-allowed disabled:opacity-50 ${
+        isListening
+          ? "bg-red-100 text-red-600 animate-pulse"
+          : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
+      }`}
+      title={title}
+      aria-label={title}
+    >
+      {isListening ? "⏹️" : "🎤"}
+    </button>
+  );
+}
 
 export default function Register({
   onRegister,
@@ -50,6 +79,99 @@ export default function Register({
 
   const [registrationSuccess, setRegistrationSuccess] =
     useState(false);
+
+  // ==========================================
+  // VOICE DICTATION STATE
+  // ==========================================
+
+  const [listeningField, setListeningField] =
+    useState(null);
+
+  const recognitionRef = useRef(null);
+
+  // ==========================================
+  // CLEANUP VOICE RECOGNITION ON UNMOUNT
+  // ==========================================
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+        recognitionRef.current = null;
+      }
+    };
+  }, []);
+
+  // ==========================================
+  // VOICE DICTATION
+  // ==========================================
+
+  const stopDictation = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+
+    setListeningField(null);
+  };
+
+  const startDictation = (fieldName, setterFunction) => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setError(
+        "Your browser does not support voice input. Try Chrome or Edge."
+      );
+      return;
+    }
+
+    // Toggle off if already listening to this field
+    if (
+      listeningField === fieldName &&
+      recognitionRef.current
+    ) {
+      stopDictation();
+      return;
+    }
+
+    // Stop any other active dictation first
+    stopDictation();
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-GH";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setListeningField(fieldName);
+    };
+
+    recognition.onresult = (event) => {
+      const spokenText =
+        event.results[0][0].transcript;
+      setterFunction(spokenText);
+    };
+
+    recognition.onerror = (event) => {
+      console.error("Speech recognition error:", event.error);
+
+      if (event.error !== "aborted") {
+        setError(
+          "Voice input failed. Please try again."
+        );
+      }
+    };
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setListeningField(null);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   // ==========================================
   // SUBMIT
@@ -392,6 +514,21 @@ export default function Register({
                   }
                 />
 
+                <VoiceButton
+                  fieldName="name"
+                  
+                        isListening={listeningField === "name"}
+                        isAnyListening={listeningField !== null}
+                  disabled={
+                    loading ||
+                    registrationSuccess
+                  }
+                  onClick={() =>
+                    startDictation("name", setName)
+                  }
+                  title="Speak your name"
+                />
+
               </div>
             </label>
 
@@ -425,6 +562,29 @@ export default function Register({
                   }
                 />
 
+                <VoiceButton
+                  fieldName="email"
+                  
+                        isListening={listeningField === "email"}
+                        isAnyListening={listeningField !== null}
+                  disabled={
+                    loading ||
+                    registrationSuccess
+                  }
+                  onClick={() =>
+                    startDictation(
+                      "email",
+                      (text) =>
+                        setEmail(
+                          text
+                            .toLowerCase()
+                            .replace(/\s+/g, "")
+                        )
+                    )
+                  }
+                  title="Speak your email"
+                />
+
               </div>
             </label>
 
@@ -456,6 +616,27 @@ export default function Register({
                     loading ||
                     registrationSuccess
                   }
+                />
+
+                <VoiceButton
+                  fieldName="phone"
+                  
+                        isListening={listeningField === "phone"}
+                        isAnyListening={listeningField !== null}
+                  disabled={
+                    loading ||
+                    registrationSuccess
+                  }
+                  onClick={() =>
+                    startDictation(
+                      "phone",
+                      (text) =>
+                        setPhone(
+                          text.replace(/\D/g, "")
+                        )
+                    )
+                  }
+                  title="Speak your phone number"
                 />
 
               </div>
@@ -521,6 +702,21 @@ export default function Register({
                   }
                 />
 
+                <VoiceButton
+                  fieldName="town"
+                  
+                        isListening={listeningField === "town"}
+                        isAnyListening={listeningField !== null}
+                  disabled={
+                    loading ||
+                    registrationSuccess
+                  }
+                  onClick={() =>
+                    startDictation("town", setTown)
+                  }
+                  title="Speak your town"
+                />
+
               </div>
             </label>
 
@@ -531,20 +727,44 @@ export default function Register({
                 Region
               </span>
 
-              <input
-                type="text"
-                value={region}
-                onChange={(e) => {
-                  setRegion(e.target.value);
-                  clearError();
-                }}
-                placeholder="Eastern Region"
-                className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-                disabled={
-                  loading ||
-                  registrationSuccess
-                }
-              />
+              <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
+
+                <MapPin
+                  size={17}
+                  className="text-slate-400"
+                />
+
+                <input
+                  type="text"
+                  value={region}
+                  onChange={(e) => {
+                    setRegion(e.target.value);
+                    clearError();
+                  }}
+                  placeholder="Eastern Region"
+                  className="w-full bg-transparent text-sm outline-none"
+                  disabled={
+                    loading ||
+                    registrationSuccess
+                  }
+                />
+
+                <VoiceButton
+                  fieldName="region"
+                  
+                        isListening={listeningField === "region"}
+                        isAnyListening={listeningField !== null}
+                  disabled={
+                    loading ||
+                    registrationSuccess
+                  }
+                  onClick={() =>
+                    startDictation("region", setRegion)
+                  }
+                  title="Speak your region"
+                />
+
+              </div>
             </label>
 
             {/* PASSWORD */}

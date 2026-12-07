@@ -1,10 +1,10 @@
 {
-  "crop": "millet",
-  "quantity": 25,
+  "crop": "tomatoes",
+  "quantity": 500,
   "unit": "kg",
-  "minPrice": 24.98,
+  "minPrice": 14,
   "location": {
     "town": "Accra",
-    "region": "Accra"
+    "region": "Greater Accra"
   }
 }

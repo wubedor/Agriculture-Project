@@ -1,11 +1,10 @@
-const jwt = require("jsonwebtoken");
+﻿const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
-    // No Authorization header
     if (!authHeader) {
       return res.status(401).json({
         success: false,
@@ -13,27 +12,25 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Authorization header must use Bearer
-    if (!authHeader.startsWith("Bearer ")) {
+    const [scheme, token] = authHeader.split(" ");
+
+    if (scheme !== "Bearer" || !token) {
       return res.status(401).json({
         success: false,
-        message: "Invalid authorization format. Use Bearer token.",
+        message: "Invalid authorization format. Use 'Bearer <token>'",
       });
     }
 
-    // Extract token
-    const token = authHeader.substring(7).trim();
+    const bearerToken = token.trim();
 
-    // Token missing
-    if (!token) {
+    if (!bearerToken) {
       return res.status(401).json({
         success: false,
         message: "Authentication token is missing.",
       });
     }
 
-    // Basic JWT format check
-    if (token.split(".").length !== 3) {
+    if (bearerToken.split(".").length !== 3) {
       return res.status(401).json({
         success: false,
         message: "Invalid token format.",
@@ -43,16 +40,9 @@ const protect = async (req, res, next) => {
     let decoded;
 
     try {
-      decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET
-      );
+      decoded = jwt.verify(bearerToken, process.env.JWT_SECRET);
     } catch (jwtError) {
-      console.error(
-        "JWT verification error:",
-        jwtError.name,
-        jwtError.message
-      );
+      console.error("JWT verification error:", jwtError.name, jwtError.message);
 
       if (jwtError.name === "TokenExpiredError") {
         return res.status(401).json({
@@ -67,10 +57,7 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Find user
-    const user = await User.findById(decoded.id).select(
-      "-password"
-    );
+    const user = await User.findById(decoded.id).select("-password");
 
     if (!user) {
       return res.status(401).json({
@@ -79,7 +66,6 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Check account status
     if (!user.isActive) {
       return res.status(403).json({
         success: false,
@@ -87,9 +73,7 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Attach user to request
     req.user = user;
-
     next();
   } catch (error) {
     console.error("Authentication error:", error);

@@ -11,6 +11,9 @@ import {
   EyeOff,
 } from "lucide-react";
 
+import VoiceButton from "../components/ui/VoiceButton";
+import { useVoiceDictation } from "../hooks/useVoiceDictation";
+
 // ==========================================
 // API URL
 // ==========================================
@@ -22,9 +25,10 @@ import {
 // to localhost for development on the computer.
 // ==========================================
 
-const API_URL =
+const API_URL = (
   import.meta.env.VITE_API_URL ||
-  "http://localhost:5000/api";
+  "https://agriculture-project-u8tq.onrender.com/api"
+).replace(/\/$/, "");
 
 export default function Login({
   onLogin,
@@ -37,6 +41,13 @@ export default function Login({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [loginSuccess, setLoginSuccess] = useState(false);
+
+  // ==========================================
+  // VOICE DICTATION
+  // ==========================================
+
+  const { listeningField, startDictation } =
+    useVoiceDictation(setError);
 
   // ==========================================
   // SUBMIT LOGIN
@@ -347,8 +358,32 @@ export default function Login({
                     loading ||
                     loginSuccess
                   }
-                  className="w-full h-12 pl-11 pr-4 rounded-xl border border-slate-200 bg-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition disabled:bg-slate-100"
+                  className="w-full h-12 pl-11 pr-12 rounded-xl border border-slate-200 bg-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition disabled:bg-slate-100"
                 />
+
+                <div className="absolute right-2 top-1/2 -translate-y-1/2">
+                  <VoiceButton
+                        isListening={listeningField === "email"}
+                        isAnyListening={listeningField !== null}
+                    disabled={
+                      loading ||
+                      loginSuccess
+                    }
+                    onClick={() =>
+                      startDictation(
+                        "email",
+                        setEmail,
+                        {
+                          process: (text) =>
+                            text
+                              .toLowerCase()
+                              .replace(/\s+/g, ""),
+                        }
+                      )
+                    }
+                    title="Speak your email"
+                  />
+                </div>
 
               </div>
 

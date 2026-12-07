@@ -20,7 +20,8 @@ const runSalesAgent = async (req, res) => {
         message: "Listing not found",
       });
     }
-    if (listing.farmer.toString() !== req.user._id.toString()) {
+    // Only farmers need to own the listing they're running the agent on
+    if (req.user.role === "farmer" && listing.farmer.toString() !== req.user._id.toString()) {
       return safeJson(403, {
         success: false,
         message: "You can only run the agent on your own listings",

@@ -19,6 +19,8 @@ import {
 
 import Badge from "../components/ui/Badge";
 import SectionHeader from "../components/ui/SectionHeader";
+import VoiceButton from "../components/ui/VoiceButton";
+import { useVoiceDictation } from "../hooks/useVoiceDictation";
 
 // ==========================================
 // API CONFIGURATION
@@ -83,6 +85,13 @@ export default function Marketplace({ user, onNavigate }) {
   const [requestError, setRequestError] = useState("");
   const [requestSuccess, setRequestSuccess] = useState(false);
   const [createdRequest, setCreatedRequest] = useState(null);
+
+  // ==========================================
+  // VOICE DICTATION
+  // ==========================================
+
+  const { listeningField, startDictation } =
+    useVoiceDictation(setRequestError);
 
   // ==========================================
   // GET TOKEN
@@ -702,6 +711,16 @@ export default function Marketplace({ user, onNavigate }) {
             }
             className="w-full bg-transparent text-sm outline-none"
             placeholder="Search crop, farmer or location..."
+          />
+
+          <VoiceButton
+                        isListening={listeningField === "search"}
+                        isAnyListening={listeningField !== null}
+            disabled={loading}
+            onClick={() =>
+              startDictation("search", setQuery)
+            }
+            title="Speak your search"
           />
         </div>
 
@@ -1376,20 +1395,58 @@ export default function Marketplace({ user, onNavigate }) {
                       Crop *
                     </span>
 
-                    <input
-                      name="crop"
-                      value={requestForm.crop}
-                      onChange={handleRequestChange}
-                      placeholder="e.g. Maize"
-                      disabled={requestLoading}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500 disabled:bg-slate-50"
-                    />
+                    <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
+                      <input
+                        name="crop"
+                        value={requestForm.crop}
+                        onChange={handleRequestChange}
+                        placeholder="e.g. Maize"
+                        disabled={requestLoading}
+                        className="w-full bg-transparent text-sm outline-none disabled:bg-slate-50"
+                      />
+
+                      <VoiceButton
+                        isListening={listeningField === "crop"}
+                        isAnyListening={listeningField !== null}
+                        disabled={requestLoading}
+                        onClick={() =>
+                          startDictation(
+                            "crop",
+                            (text) =>
+                              setRequestForm((prev) => ({
+                                ...prev,
+                                crop: text,
+                              })),
+                          )
+                        }
+                        title="Speak crop name"
+                      />
+                    </div>
                   </label>
 
                   <label className="block">
-                    <span className="text-xs font-bold text-slate-600">
-                      Quantity *
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-600">
+                        Quantity *
+                      </span>
+
+                      <VoiceButton
+                        isListening={listeningField === "quantity"}
+                        isAnyListening={listeningField !== null}
+                        disabled={requestLoading}
+                        onClick={() =>
+                          startDictation(
+                            "quantity",
+                            (text) =>
+                              setRequestForm((prev) => ({
+                                ...prev,
+                                quantity: text.replace(/\D/g, ""),
+                              }))
+                          )
+                        }
+                        title="Speak quantity"
+                      />
+                    </div>
 
                     <div className="mt-2 flex">
                       <input
@@ -1434,9 +1491,28 @@ export default function Marketplace({ user, onNavigate }) {
                 {/* PRICE */}
 
                 <label className="block">
-                  <span className="text-xs font-bold text-slate-600">
-                    Maximum price *
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-600">
+                      Maximum price *
+                    </span>
+
+                    <VoiceButton
+                        isListening={listeningField === "maxPrice"}
+                        isAnyListening={listeningField !== null}
+                      disabled={requestLoading}
+                      onClick={() =>
+                        startDictation(
+                          "maxPrice",
+                          (text) =>
+                            setRequestForm((prev) => ({
+                              ...prev,
+                              maxPrice: text.replace(/[^\d.]/g, ""),
+                            }))
+                        )
+                      }
+                      title="Speak maximum price"
+                    />
+                  </div>
 
                   <div className="mt-2 flex items-center rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
                     <span className="mr-2 text-sm font-bold text-slate-400">
@@ -1475,14 +1551,33 @@ export default function Marketplace({ user, onNavigate }) {
                       Town / City *
                     </span>
 
-                    <input
-                      name="town"
-                      value={requestForm.town}
-                      onChange={handleRequestChange}
-                      placeholder="e.g. Koforidua"
-                      disabled={requestLoading}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500 disabled:bg-slate-50"
-                    />
+                    <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
+                      <input
+                        name="town"
+                        value={requestForm.town}
+                        onChange={handleRequestChange}
+                        placeholder="e.g. Koforidua"
+                        disabled={requestLoading}
+                        className="w-full bg-transparent text-sm outline-none disabled:bg-slate-50"
+                      />
+
+                      <VoiceButton
+                        isListening={listeningField === "town"}
+                        isAnyListening={listeningField !== null}
+                        disabled={requestLoading}
+                        onClick={() =>
+                          startDictation(
+                            "town",
+                            (text) =>
+                              setRequestForm((prev) => ({
+                                ...prev,
+                                town: text,
+                              })),
+                          )
+                        }
+                        title="Speak town"
+                      />
+                    </div>
                   </label>
 
                   <label className="block">
@@ -1490,23 +1585,61 @@ export default function Marketplace({ user, onNavigate }) {
                       Region *
                     </span>
 
-                    <input
-                      name="region"
-                      value={requestForm.region}
-                      onChange={handleRequestChange}
-                      placeholder="e.g. Eastern Region"
-                      disabled={requestLoading}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500 disabled:bg-slate-50"
-                    />
+                    <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
+                      <input
+                        name="region"
+                        value={requestForm.region}
+                        onChange={handleRequestChange}
+                        placeholder="e.g. Eastern Region"
+                        disabled={requestLoading}
+                        className="w-full bg-transparent text-sm outline-none disabled:bg-slate-50"
+                      />
+
+                      <VoiceButton
+                        isListening={listeningField === "region"}
+                        isAnyListening={listeningField !== null}
+                        disabled={requestLoading}
+                        onClick={() =>
+                          startDictation(
+                            "region",
+                            (text) =>
+                              setRequestForm((prev) => ({
+                                ...prev,
+                                region: text,
+                              })),
+                          )
+                        }
+                        title="Speak region"
+                      />
+                    </div>
                   </label>
                 </div>
 
                 {/* PICKUP RADIUS */}
 
                 <label className="block">
-                  <span className="text-xs font-bold text-slate-600">
-                    Pickup radius (km)
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-600">
+                      Pickup radius (km)
+                    </span>
+
+                    <VoiceButton
+                        isListening={listeningField === "pickupRadius"}
+                        isAnyListening={listeningField !== null}
+                      disabled={requestLoading}
+                      onClick={() =>
+                        startDictation(
+                          "pickupRadius",
+                          (text) =>
+                            setRequestForm((prev) => ({
+                              ...prev,
+                              pickupRadius: text.replace(/\D/g, ""),
+                            }))
+                        )
+                      }
+                      title="Speak pickup radius"
+                    />
+                  </div>
 
                   <input
                     type="number"
@@ -1529,9 +1662,28 @@ export default function Marketplace({ user, onNavigate }) {
                 {/* DESCRIPTION */}
 
                 <label className="block">
-                  <span className="text-xs font-bold text-slate-600">
-                    Description
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-600">
+                      Description
+                    </span>
+
+                    <VoiceButton
+                        isListening={listeningField === "description"}
+                        isAnyListening={listeningField !== null}
+                      disabled={requestLoading}
+                      onClick={() =>
+                        startDictation(
+                          "description",
+                          (text) =>
+                            setRequestForm((prev) => ({
+                              ...prev,
+                              description: text,
+                            }))
+                        )
+                      }
+                      title="Speak description"
+                    />
+                  </div>
 
                   <textarea
                     name="description"

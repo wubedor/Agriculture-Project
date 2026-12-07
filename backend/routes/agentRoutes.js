@@ -14,7 +14,7 @@ const router = express.Router();
 router.post(
   "/run/:id",
   protect,
-  authorizeRoles("farmer"),
+  authorizeRoles("farmer", "buyer"),
   asyncHandler(runSalesAgent)
 );
 

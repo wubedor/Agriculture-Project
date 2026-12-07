@@ -8,6 +8,9 @@ import {
   Sprout,
 } from "lucide-react";
 
+import VoiceButton from "../components/ui/VoiceButton";
+import { useVoiceDictation } from "../hooks/useVoiceDictation";
+
 const API_URL =
   import.meta.env.VITE_API_URL || "/api";
 
@@ -21,11 +24,33 @@ export default function SellProduce({ user, onNavigate }) {
     region: user?.location?.region || "",
     harvestDate: "",
     availableUntil: "",
+    description: "",
   });
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+
+  // ==========================================
+  // VOICE DICTATION
+  // ==========================================
+
+  const { listeningField, startDictation } =
+    useVoiceDictation(setError);
+
+  // ==========================================
+  // UPDATE SINGLE FORM FIELD
+  // ==========================================
+
+  const updateField = (name, value) => {
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setError("");
+    setSuccess("");
+  };
 
   // ==========================================
   // HANDLE INPUT CHANGES
@@ -246,21 +271,52 @@ export default function SellProduce({ user, onNavigate }) {
               Crop *
             </span>
 
-            <input
-              name="crop"
-              value={form.crop}
-              onChange={handleChange}
-              placeholder="e.g. Maize"
-              className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-            />
+            <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
+              <input
+                name="crop"
+                value={form.crop}
+                onChange={handleChange}
+                placeholder="e.g. Maize"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+
+              <VoiceButton
+                        isListening={listeningField === "crop"}
+                        isAnyListening={listeningField !== null}
+                disabled={loading}
+                onClick={() =>
+                  startDictation("crop", (text) =>
+                    updateField("crop", text)
+                  )
+                }
+                title="Speak crop name"
+              />
+            </div>
           </label>
 
           {/* Quantity */}
 
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">
-              Quantity *
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-600">
+                Quantity *
+              </span>
+
+              <VoiceButton
+                        isListening={listeningField === "quantity"}
+                        isAnyListening={listeningField !== null}
+                disabled={loading}
+                onClick={() =>
+                  startDictation("quantity", (text) =>
+                    updateField(
+                      "quantity",
+                      text.replace(/\D/g, "")
+                    )
+                  )
+                }
+                title="Speak quantity"
+              />
+            </div>
 
             <div className="mt-2 flex">
               <input
@@ -301,9 +357,26 @@ export default function SellProduce({ user, onNavigate }) {
           {/* Minimum Price */}
 
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">
-              Minimum price *
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-600">
+                Minimum price *
+              </span>
+
+              <VoiceButton
+                        isListening={listeningField === "minPrice"}
+                        isAnyListening={listeningField !== null}
+                disabled={loading}
+                onClick={() =>
+                  startDictation("minPrice", (text) =>
+                    updateField(
+                      "minPrice",
+                      text.replace(/[^\d.]/g, "")
+                    )
+                  )
+                }
+                title="Speak minimum price"
+              />
+            </div>
 
             <div className="mt-2 flex items-center rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
               <span className="mr-2 text-sm font-bold text-slate-400">
@@ -379,13 +452,27 @@ export default function SellProduce({ user, onNavigate }) {
                 Town / City *
               </span>
 
-              <input
-                name="town"
-                value={form.town}
-                onChange={handleChange}
-                placeholder="e.g. Koforidua"
-                className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-              />
+              <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
+                <input
+                  name="town"
+                  value={form.town}
+                  onChange={handleChange}
+                  placeholder="e.g. Koforidua"
+                  className="w-full bg-transparent text-sm outline-none"
+                />
+
+                <VoiceButton
+                        isListening={listeningField === "town"}
+                        isAnyListening={listeningField !== null}
+                  disabled={loading}
+                  onClick={() =>
+                    startDictation("town", (text) =>
+                      updateField("town", text)
+                    )
+                  }
+                  title="Speak town"
+                />
+              </div>
             </label>
 
             {/* Region */}
@@ -395,13 +482,27 @@ export default function SellProduce({ user, onNavigate }) {
                 Region *
               </span>
 
-              <input
-                name="region"
-                value={form.region}
-                onChange={handleChange}
-                placeholder="e.g. Eastern Region"
-                className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-              />
+              <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 focus-within:border-emerald-500">
+                <input
+                  name="region"
+                  value={form.region}
+                  onChange={handleChange}
+                  placeholder="e.g. Eastern Region"
+                  className="w-full bg-transparent text-sm outline-none"
+                />
+
+                <VoiceButton
+                        isListening={listeningField === "region"}
+                        isAnyListening={listeningField !== null}
+                  disabled={loading}
+                  onClick={() =>
+                    startDictation("region", (text) =>
+                      updateField("region", text)
+                    )
+                  }
+                  title="Speak region"
+                />
+              </div>
             </label>
           </div>
         </div>
@@ -430,6 +531,41 @@ export default function SellProduce({ user, onNavigate }) {
               />
             </label>
           </div>
+        </div>
+
+        {/* ==========================================
+            DESCRIPTION
+        ========================================== */}
+
+        <div className="mt-8 border-t border-slate-100 pt-7">
+          <label className="block">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-600">
+                Description
+              </span>
+
+              <VoiceButton
+                isListening={listeningField === "description"}
+                isAnyListening={listeningField !== null}
+                disabled={loading}
+                onClick={() =>
+                  startDictation("description", (text) =>
+                    updateField("description", text)
+                  )
+                }
+                title="Speak description"
+              />
+            </div>
+
+            <textarea
+              name="description"
+              value={form.description}
+              onChange={handleChange}
+              rows="4"
+              placeholder="Describe the quality, condition, packaging, pickup arrangements, etc."
+              className="mt-2 w-full resize-none rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+            />
+          </label>
         </div>
 
         {/* ==========================================

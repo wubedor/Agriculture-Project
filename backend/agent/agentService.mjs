@@ -1,4 +1,4 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,12 @@ import {
   getAgentDir,
   createSyntheticSourceInfo,
 } from "@earendil-works/pi-coding-agent";
+
+// Load .env explicitly from backend directory
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envPath = path.resolve(__dirname, "..", ".env");
+dotenv.config({ path: envPath });
+
 const AGENT_HOME = path.resolve(__dirname, "..", "agent-home");
 const MEMORY_DIR = path.join(AGENT_HOME, "memory");
 

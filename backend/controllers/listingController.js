@@ -2,6 +2,9 @@ const Listing = require("../models/Listing");
 const {
   matchListingToPendingRequests,
 } = require("../services/matchingService");
+const {
+  autoAdviseForListing,
+} = require("../services/autoAgentService");
 
 // ==========================================
 // CREATE PRODUCE LISTING
@@ -183,6 +186,14 @@ const createListing = async (req, res) => {
         matchError
       );
     }
+
+    // ==========================================
+    // AUTOMATIC AI AGENT (BACKGROUND)
+    // Ranks buyers, saves a draft and alerts
+    // the farmer when candidates exist. Runs
+    // after the response is not blocked by it.
+    // ==========================================
+    autoAdviseForListing(listing._id);
 
     // ==========================================
     // RETURN LISTING WITH FARMER INFORMATION

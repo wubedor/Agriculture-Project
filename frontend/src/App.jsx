@@ -9,6 +9,7 @@ import {
   BarChart3,
   Settings,
   ClipboardList,
+  MessageSquare,
 } from "lucide-react";
 
 import Sidebar from "./components/layout/Sidebar";
@@ -29,6 +30,7 @@ import SellProduce from "./pages/SellProduce";
 import Marketplace from "./pages/Marketplace";
 import AgentPage from "./pages/AgentPage";
 import BuyerAgentPage from "./pages/BuyerAgentPage";
+import MessagesPage from "./pages/MessagesPage";
 import Buyers from "./pages/Buyers";
 import Analytics from "./pages/Analytics";
 import SettingsPage from "./pages/SettingsPage";
@@ -78,6 +80,11 @@ const navigationByRole = {
       badge: "Live",
     },
     {
+      id: "messages",
+      label: "Messages",
+      icon: MessageSquare,
+    },
+    {
       id: "buyers",
       label: "Buyer Network",
       icon: Users,
@@ -119,6 +126,11 @@ const navigationByRole = {
       label: "AI Agent",
       icon: Bot,
       badge: "Live",
+    },
+    {
+      id: "messages",
+      label: "Messages",
+      icon: MessageSquare,
     },
     {
       id: "analytics",
@@ -527,6 +539,21 @@ export default function App() {
         }
 
         return dashboardPage;
+
+      // ======================================
+      // MESSAGES
+      // FARMER + BUYER
+      // ======================================
+
+      case "messages":
+        if (
+          user?.role !== "farmer" &&
+          user?.role !== "buyer"
+        ) {
+          return dashboardPage;
+        }
+
+        return <MessagesPage user={user} />;
 
       // ======================================
       // FARMER

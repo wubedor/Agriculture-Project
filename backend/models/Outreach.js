@@ -95,7 +95,7 @@ const outreachSchema = new mongoose.Schema(
 
     channel: {
       type: String,
-      enum: ["whatsapp", "sms", "call", "copy"],
+      enum: ["chat", "whatsapp", "sms", "call", "copy"],
       default: "whatsapp",
     },
 

@@ -302,28 +302,72 @@ export default function AgentPage({ user, onNavigate }) {
     }
   };
 
-  const handleWhatsApp = async () => {
-    const number = toWhatsAppNumber(bestMatch?.phone);
-
-    if (!number) {
+  const handleOpenChat = async () => {
+    if (!bestMatch?.buyerId) {
       setActionMessage(
-        "This match has no phone number. Use Copy and contact them directly."
+        "This match has no buyer account yet, so in-app chat is unavailable. Use Copy instead."
       );
       return;
     }
 
-    if (!draftText.trim()) {
-      setActionMessage("There is no draft to send yet.");
+    const token = localStorage.getItem("agriconnect_token");
+
+    if (!token) {
+      setActionMessage("Your session has expired. Please login again.");
       return;
     }
 
-    window.open(
-      `https://wa.me/${number}?text=${encodeURIComponent(draftText)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    setSaving(true);
+    setActionMessage("");
 
-    await saveOutreach({ status: "sent", channel: "whatsapp" });
+    try {
+      const response = await fetch(`${API_URL}/conversations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          counterpartyId: bestMatch.buyerId,
+          listingId: selectedListing?._id,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to open chat.");
+      }
+
+      const conversationId = data.conversation?._id;
+
+      if (draftText.trim()) {
+        await fetch(
+          `${API_URL}/conversations/${conversationId}/messages`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ text: draftText }),
+          }
+        );
+      }
+
+      localStorage.setItem(
+        "agriconnect_open_conversation",
+        conversationId
+      );
+
+      setSaving(false);
+      await saveOutreach({ status: "sent", channel: "chat" });
+      onNavigate?.("messages");
+    } catch (err) {
+      console.error("Open chat error:", err);
+      setActionMessage(err.message || "Unable to open chat.");
+      setSaving(false);
+    }
   };
 
   return (
@@ -764,12 +808,12 @@ export default function AgentPage({ user, onNavigate }) {
 
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <button
-                onClick={handleWhatsApp}
-                disabled={saving || !draftText}
+                onClick={handleOpenChat}
+                disabled={saving}
                 className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Send size={16} />
-                Send on WhatsApp
+                <MessageSquare size={16} />
+                Open in-app chat
               </button>
 
               <button

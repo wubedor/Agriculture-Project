@@ -67,6 +67,15 @@ const BUYER_SYSTEM_PROMPT =
   '"bestMatch":{"listingId":"listing id","farmer":"farmer name","price":0,"fitScore":85,"distanceKm":0,"reason":"short reason"},' +
   '"outreachDraft":"a short, warm message to the best farmer"}';
 
+const CHAT_SYSTEM_PROMPT =
+  "You are the AgriConnect in-app negotiation assistant. A farmer and a " +
+  "buyer are chatting about a produce deal. Draft the next message that " +
+  "the current user should send. Be warm, clear and concise (2-4 short " +
+  "sentences). Use the deal context and the recent messages. Never invent " +
+  "prices, quantities or promises that are not in the context. Do NOT use " +
+  "any tools, do NOT read any files, and do NOT ask clarifying questions. " +
+  "Reply with ONLY the message text, without quotes and without JSON.";
+
 async function createSession(systemPrompt = FARMER_SYSTEM_PROMPT) {
   const modelRuntime = await ModelRuntime.create();
   const preferred = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
@@ -312,6 +321,44 @@ export async function runBuyerAgent(buyerRequest, farmerListings) {
       raw: trimmed,
     };
   }
+}
+
+export async function runChatAssistant(context) {
+  resetSessionForNewRun();
+  const session = await createSession(CHAT_SYSTEM_PROMPT);
+  try {
+    await promptWithRetry(
+      session,
+      "Draft one message the current user can send next in this " +
+        "conversation. Match the tone of the thread and move the deal " +
+        "forward. All data is inline — do not read any files.\n\n" +
+        "CONTEXT:\n" +
+        JSON.stringify(context, null, 2) +
+        "\n\nReply with ONLY the message text.",
+    );
+  } finally {
+    // Keep the session for the next call, but reset it on the next run.
+  }
+  const text = session.messages
+    .filter((m) => m.role === "assistant")
+    .flatMap((m) => {
+      if (typeof m.content === "string") return [m.content];
+      if (!Array.isArray(m.content)) return [];
+      return m.content
+        .flatMap((b) => {
+          if (b?.type === "text") return b.text;
+          if (typeof b?.text === "string") return b.text;
+          return [];
+        })
+        .filter((t) => typeof t === "string");
+    })
+    .join("\n")
+    .trim()
+    .replace(/^```(?:\w+)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .replace(/^["']|["']$/g, "");
+
+  return { draft: text };
 }
 
 function parseJsonReply(raw) {

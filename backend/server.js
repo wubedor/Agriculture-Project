@@ -16,6 +16,7 @@ const outreachRoutes = require("./routes/outreachRoutes");
 const interestRoutes = require("./routes/interestRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const channelRoutes = require("./routes/channelRoutes");
+const conversationRoutes = require("./routes/conversationRoutes");
 
 const app = express();
 
@@ -107,6 +108,7 @@ app.use("/api/outreach", outreachRoutes);
 app.use("/api/interests", interestRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/channels", channelRoutes);
+app.use("/api/conversations", conversationRoutes);
 
 // ==========================================
 // DEMO PAGE (fake phones for SMS + USSD demos)

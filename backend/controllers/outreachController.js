@@ -4,7 +4,7 @@ const Outreach = require("../models/Outreach");
 const Listing = require("../models/Listing");
 const BuyerRequest = require("../models/BuyerRequest");
 
-const CHANNELS = ["whatsapp", "sms", "call", "copy"];
+const CHANNELS = ["chat", "whatsapp", "sms", "call", "copy"];
 
 const STATUSES = [
   "drafted",

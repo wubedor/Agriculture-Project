@@ -1,5 +1,8 @@
 const BuyerRequest = require("../models/BuyerRequest");
 const { findMatchingListings } = require("../services/matchingService");
+const {
+  autoAdviseForBuyerRequest,
+} = require("../services/autoAgentService");
 
 // ==========================================
 // CREATE BUYER REQUEST
@@ -110,8 +113,12 @@ const createBuyerRequest = async (req, res) => {
       requiredBy: requiredBy || undefined,
     });
 
-
-    
+    // ==========================================
+    // AUTOMATIC AI AGENT (BACKGROUND)
+    // Runs in the background so the buyer's
+    // request returns immediately.
+    // ==========================================
+    autoAdviseForBuyerRequest(request._id);
 
     // Return buyer information
     const populatedRequest =

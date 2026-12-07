@@ -13,6 +13,17 @@ const listingSchema = new mongoose.Schema(
     },
 
     // ==========================================
+    // DEMO / SIMULATOR LISTING
+    // ==========================================
+    // Created by the /demo fake phones so it only matches other demo records
+    // and never real users.
+    demo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    // ==========================================
     // PRODUCE INFORMATION
     // ==========================================
     crop: {

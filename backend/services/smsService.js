@@ -1,5 +1,10 @@
+const { recordOutbound } = require("./demoOutbox");
+const { isDemoPhone } = require("../utils/phone");
+
 let client = null;
 
+// Numbers in the demo range are never sent real SMS; the message is mirrored
+// into the in-memory demo outbox instead (see ./demoOutbox).
 function getClient() {
   const apiKey = process.env.AT_API_KEY || "";
   const username = process.env.AT_USERNAME || "sandbox";
@@ -21,8 +26,20 @@ function normalizeRecipient(phone) {
 }
 
 async function sendSms(to, message) {
+  const allRecipients = (Array.isArray(to) ? to : [to])
+    .map(normalizeRecipient)
+    .filter(Boolean);
+
+  // Mirror every outbound message so the demo page can show it as a reply.
+  allRecipients.forEach((recipient) => recordOutbound(recipient, message));
+
+  const recipients = allRecipients.filter((recipient) => !isDemoPhone(recipient));
+  if (recipients.length === 0) {
+    console.log("[sms demo]", { to: allRecipients, message });
+    return;
+  }
+
   const smsClient = getClient();
-  const recipients = (Array.isArray(to) ? to : [to]).map(normalizeRecipient).filter(Boolean);
   if (!smsClient) {
     console.log("[sms disabled]", { to: recipients, message });
     return;

@@ -12,6 +12,7 @@ const {
   matchBuyerRequest,
 } = require("../services/matchingService");
 const { sendSms } = require("../services/smsService");
+const { isDemoPhone } = require("../utils/phone");
 
 const ALLOWED_UNITS = ["kg", "tonnes", "bags", "crates"];
 
@@ -239,6 +240,13 @@ const handleInboundSms = async (req, res) => {
     const from = normalizePhone(req.body.from || req.body.phoneNumber || ""); // Africa's Talking sender number
     const text = (req.body.text || "").trim();
 
+    // Guard against malformed senders (e.g. a missing "from") so we never
+    // create junk users/listings with a literal "undefined" phone number.
+    if (!/^\+?\d{7,15}$/.test(from)) {
+      console.warn("Inbound SMS with invalid sender:", { from, text });
+      return res.status(200).send("OK");
+    }
+
     const upper = text.toUpperCase().replace(/[^A-Z]/g, "");
     if (CONNECT_YES.includes(upper)) {
       await handleConnectDecision(from, true);
@@ -261,6 +269,7 @@ const handleInboundSms = async (req, res) => {
       const { user } = await findOrCreateByPhone(from, "farmer");
       const listing = await Listing.create({
         farmer: user._id,
+        demo: isDemoPhone(from),
         crop: msg.crop,
         quantity: msg.quantity,
         unit: msg.unit,
@@ -281,6 +290,7 @@ const handleInboundSms = async (req, res) => {
       const { user } = await findOrCreateByPhone(from, "buyer");
       const request = await BuyerRequest.create({
         buyer: user._id,
+        demo: isDemoPhone(from),
         crop: msg.crop,
         quantity: msg.quantity,
         unit: msg.unit,

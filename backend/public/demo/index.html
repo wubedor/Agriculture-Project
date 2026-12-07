@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgriConnect — SMS & USSD Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #08120c;
+      --panel: #0d1812;
+      --screen: #0a110d;
+      --line: #1e2b23;
+      --text: #e6f3ea;
+      --muted: #8aa898;
+      --green: #25c26e;
+      --green-deep: #167a45;
+      --bubble-out: #1c7e4c;
+      --bubble-in: #223028;
+      --mon: #6cf0a4;
+    }
+    html, body { margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1100px 500px at 50% -10%, #103a25 0%, transparent 60%),
+        radial-gradient(800px 400px at 90% 110%, #0d2a1c 0%, transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+    header {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 28px 20px 10px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .2px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    header .pill {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 11px;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      color: #8ff0bb;
+      background: rgba(37, 194, 110, .12);
+      border: 1px solid rgba(37, 194, 110, .3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0 4px;
+    }
+    .reset {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: .15s;
+    }
+    .reset:hover { color: var(--text); border-color: #2f4a3a; }
+    .phones {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      padding: 14px 20px 0;
+    }
+    .phone {
+      width: 342px;
+      background: #0b0f0d;
+      border: 6px solid #1a241e;
+      border-radius: 40px;
+      padding: 10px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 0 0 1px #0a0f0c;
+      position: relative;
+    }
+    .notch {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translateX(-50%);
+      width: 110px; height: 20px;
+      background: #05070a;
+      border-radius: 4px 4px 12px 12px;
+      z-index: 2;
+    }
+    .screen {
+      background: var(--screen);
+      border-radius: 28px;
+      height: 600px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #101a14;
+    }
+    .phead {
+      padding: 26px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .phead .who { display: flex; align-items: center; gap: 9px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .phead .name { font-weight: 600; font-size: 14px; }
+    .phead .num { color: var(--muted); font-size: 11px; font-family: ui-monospace, monospace; }
+    .tabs { display: flex; gap: 6px; padding: 10px 12px; }
+    .tab {
+      flex: 1;
+      background: #101a14;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      transition: .15s;
+    }
+    .tab.active { background: #163a28; color: #d7ffe7; border-color: #235a3c; }
+    .badge {
+      position: absolute;
+      top: -6px; right: -6px;
+      min-width: 17px; height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--green);
+      color: #04160c;
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .badge.show { display: flex; }
+    .view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .view.hidden { display: none; }
+
+    /* ---- SMS ---- */
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+    }
+    .chat::-webkit-scrollbar { width: 6px; }
+    .chat::-webkit-scrollbar-thumb { background: #1d2a22; border-radius: 8px; }
+    .bubble {
+      max-width: 84%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bubble.out { align-self: flex-end; background: var(--bubble-out); border-bottom-right-radius: 4px; }
+    .bubble.in { align-self: flex-start; background: var(--bubble-in); border-bottom-left-radius: 4px; }
+    .bubble.sys { align-self: center; background: transparent; color: #ff9b9b; font-size: 12px; font-style: italic; }
+    .bubble .t { display: block; margin-top: 3px; font-size: 9px; opacity: .55; }
+    .chips { display: flex; gap: 6px; padding: 0 12px 8px; flex-wrap: wrap; }
+    .chip {
+      font-size: 10.5px;
+      background: #101a14;
+      border: 1px solid var(--line);
+      color: #b9d6c6;
+      border-radius: 999px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: .15s;
+    }
+    .chip:hover { border-color: #2f6b47; color: #eafff2; }
+    .composer { display: flex; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line); }
+    .composer input, .ussd-input {
+      flex: 1;
+      background: #0c1611;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    .composer input:focus, .ussd-input:focus { border-color: #2f6b47; }
+    .send {
+      background: var(--green);
+      color: #04160c;
+      border: none;
+      border-radius: 10px;
+      padding: 0 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .send:disabled { opacity: .4; cursor: default; }
+
+    /* ---- USSD ---- */
+    .ussd-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 12px; gap: 10px; }
+    .monitor {
+      background: #04100a;
+      border: 1px solid #10352a;
+      border-radius: 12px;
+      padding: 13px;
+      color: var(--mon);
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      height: 176px;
+      overflow-y: auto;
+      box-shadow: inset 0 0 30px rgba(37,194,110,.06);
+    }
+    .monitor .tag { font-weight: 800; color: #0a120d; background: var(--mon); padding: 0 5px; border-radius: 4px; margin-right: 6px; }
+    .monitor .tag.end { background: #ff9b9b; }
+    .pathline { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); min-height: 14px; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .key {
+      background: #101a14;
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 0;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .1s;
+      user-select: none;
+    }
+    .key:active { background: #1b2e24; transform: scale(.97); }
+    .key.fn { font-size: 12px; color: var(--muted); }
+    .ussd-row { display: flex; gap: 8px; }
+    .dial { background: #163a28; color: #d7ffe7; border: 1px solid #235a3c; }
+    .lastsms {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--muted);
+      background: #0c1611;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 9px;
+      line-height: 1.35;
+      min-height: 30px;
+      overflow: hidden;
+    }
+    .lastsms b { color: #9fe8bf; font-weight: 600; }
+    footer { text-align: center; color: #5f7a6b; font-size: 11px; margin-top: 26px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AgriConnect — SMS &amp; USSD Demo</h1>
+    <p>Two pretend phones that talk to the real backend. Type a listing on the farmer, a request on the buyer, then reply <b>YES</b>.</p>
+    <div class="pill">Live backend · sandbox carrier</div>
+    <div class="toolbar"><button class="reset" id="reset">↺ Reset demo</button></div>
+  </header>
+
+  <div class="phones" id="phones"></div>
+
+  <footer>
+    Messages run through the real AgriConnect backend, database and matching engine.<br>
+    Carrier delivery uses the Africa's Talking sandbox, so no carrier charges are incurred.
+  </footer>
+
+  <script>
+    const API = ""; // same origin as the page
+    const PHONES = [
+      { key: "farmer", label: "Farmer", number: "+233000000001", sample: "SELL MAIZE 500KG 3.60 KUMASI" },
+      { key: "buyer",  label: "Buyer",  number: "+233000000002", sample: "BUY MAIZE 500KG 4.00 KUMASI" },
+    ];
+    const COMMON_CHIPS = ["YES", "NO"];
+
+    const state = {};
+    PHONES.forEach((p) => {
+      state[p.key] = { number: p.number, chat: [], lastId: 0, tab: "sms", unread: 0, session: [], ended: false, lastSms: "" };
+    });
+
+    const phonesEl = document.getElementById("phones");
+
+    function phoneMarkup(p) {
+      const k = p.key;
+      const chips = [p.sample, ...COMMON_CHIPS]
+        .map((c) => `<button class="chip" data-phone="${k}" data-chip="${c}">${c}</button>`)
+        .join("");
+      return `
+      <div class="phone" data-key="${k}">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="phead">
+            <div class="who"><span class="dot"></span><div>
+              <div class="name">${p.label}</div>
+              <div class="num">${p.number}</div>
+            </div></div>
+          </div>
+          <div class="tabs">
+            <button class="tab active" data-phone="${k}" data-tab="sms">SMS</button>
+            <button class="tab" data-phone="${k}" data-tab="ussd">USSD <span class="badge" id="badge-${k}">0</span></button>
+          </div>
+
+          <div class="view" id="sms-${k}">
+            <div class="chat" id="chat-${k}"></div>
+            <div class="chips">${chips}</div>
+            <div class="composer">
+              <input id="smsin-${k}" type="text" placeholder="Type an SMS…" autocomplete="off" />
+              <button class="send" data-phone="${k}" data-sendsms="1">Send</button>
+            </div>
+          </div>
+
+          <div class="view hidden" id="ussd-${k}">
+            <div class="ussd-wrap">
+              <div class="monitor" id="mon-${k}">Press <b>Dial</b> to start *123#</div>
+              <div class="pathline" id="path-${k}"></div>
+              <div class="keypad" data-phone="${k}">
+                ${["1","2","3","4","5","6","7","8","9","*","0","#"].map((d) => `<button class="key" data-key="${d}">${d}</button>`).join("")}
+                <button class="key fn" data-key="<">⌫</button>
+              </div>
+              <div class="ussd-row">
+                <input class="ussd-input" id="ussdin-${k}" type="text" placeholder="Reply…" autocomplete="off" />
+                <button class="send" data-phone="${k}" data-sendussd="1">OK</button>
+              </div>
+              <button class="send dial" data-phone="${k}" data-dial="1" style="padding:10px;">Dial *123#</button>
+              <div class="lastsms" id="last-${k}">No SMS yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    phonesEl.innerHTML = PHONES.map(phoneMarkup).join("");
+
+    const $ = (id) => document.getElementById(id);
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    function chatEl(k) { return $("chat-" + k); }
+
+    function addBubble(k, dir, text, opts = {}) {
+      state[k].chat.push({ dir, text, at: Date.now() });
+      if (opts.fromServer) {
+        state[k].lastSms = text;
+        if (state[k].tab !== "sms") {
+          state[k].unread += 1;
+        }
+      }
+      renderChat(k);
+    }
+
+    function renderChat(k) {
+      const el = chatEl(k);
+      el.innerHTML = "";
+      state[k].chat.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = "bubble " + m.dir;
+        const body = document.createElement("span");
+        body.textContent = m.text;
+        const t = document.createElement("span");
+        t.className = "t";
+        t.textContent = new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        div.appendChild(body);
+        div.appendChild(t);
+        el.appendChild(div);
+      });
+      el.scrollTop = el.scrollHeight;
+
+      const badge = $("badge-" + k);
+      if (state[k].unread > 0 && state[k].tab !== "sms") {
+        badge.textContent = state[k].unread;
+        badge.classList.add("show");
+      } else {
+        badge.classList.remove("show");
+      }
+      const last = $("last-" + k);
+      if (last) {
+        last.innerHTML = state[k].lastSms ? "" : "No SMS yet.";
+        if (state[k].lastSms) {
+          const b = document.createElement("b");
+          b.textContent = "SMS: ";
+          last.appendChild(b);
+          last.appendChild(document.createTextNode(state[k].lastSms));
+        }
+      }
+    }
+
+    function setTab(k, tab) {
+      state[k].tab = tab;
+      document.querySelectorAll(`.tab[data-phone="${k}"]`).forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      $("sms-" + k).classList.toggle("hidden", tab !== "sms");
+      $("ussd-" + k).classList.toggle("hidden", tab !== "ussd");
+      if (tab === "sms") {
+        state[k].unread = 0;
+        renderChat(k);
+        const i = $("smsin-" + k);
+        if (i) i.focus();
+      }
+    }
+
+    async function postForm(path, data) {
+      return fetch(API + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(data),
+      });
+    }
+
+    async function sendSms(k) {
+      const input = $("smsin-" + k);
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addBubble(k, "out", text);
+      try {
+        const res = await postForm("/api/channels/sms/inbound", { from: state[k].number, text });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+      } catch (err) {
+        addBubble(k, "sys", "⚠ Could not reach server: " + err.message);
+      }
+    }
+
+    function renderUssd(k, tag, body) {
+      const mon = $("mon-" + k);
+      mon.innerHTML = "";
+      if (tag) {
+        const span = document.createElement("span");
+        span.className = "tag" + (tag === "END" ? " end" : "");
+        span.textContent = tag;
+        mon.appendChild(span);
+      }
+      mon.appendChild(document.createTextNode(body));
+      const path = $("path-" + k);
+      path.textContent = state[k].session.length
+        ? "session: " + state[k].session.join("*")
+        : "session: (dialling)";
+    }
+
+    async function dial(k) {
+      state[k].session = [];
+      state[k].ended = false;
+      $("ussdin-" + k).value = "";
+      renderUssd(k, "", "Dialling *123# …");
+      try {
+        const res = await postForm("/api/channels/ussd", {
+          phoneNumber: state[k].number,
+          text: "",
+          sessionId: "demo-" + k + "-" + Date.now(),
+          serviceCode: "*123#",
+        });
+        handleUssdResponse(k, await res.text());
+      } catch (err) {
+        renderUssd(k, "END", "Could not reach server: " + err.message);
+        state[k].ended = true;
+      }
+    }
+
+    function handleUssdResponse(k, raw) {
+      const text = (raw || "").trim();
+      let tag = "";
+      let body = text;
+      if (text.startsWith("CON ")) { tag = "CON"; body = text.slice(4); }
+      else if (text.startsWith("END ")) { tag = "END"; body = text.slice(4); state[k].ended = true; }
+      renderUssd(k, tag, body);
+    }
+
+    async function sendUssd(k) {
+      if (state[k].ended) return;
+      const input = $("ussdin-" + k);
+      const value = input.value.trim();
+      if (!value) return;
+      input.value = "";
+      state[k].session.push(value);
+      const text = state[k].session.join("*");
+      try {
+        const res = await postForm("/api/channels/ussd", {
+          phoneNumber: state[k].number,
+          text,
+          sessionId: "demo-" + k,
+          serviceCode: "*123#",
+        });
+        handleUssdResponse(k, await res.text());
+      } catch (err) {
+        renderUssd(k, "END", "Could not reach server: " + err.message);
+        state[k].ended = true;
+      }
+    }
+
+    // ---- events ----
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      const k = t.dataset.phone;
+
+      if (t.classList.contains("tab")) { setTab(k, t.dataset.tab); return; }
+      if (t.dataset.sendsms) { sendSms(k); return; }
+      if (t.dataset.sendussd) { sendUssd(k); return; }
+      if (t.dataset.dial) { setTab(k, "ussd"); dial(k); return; }
+      if (t.dataset.chip) {
+        $("smsin-" + k).value = t.dataset.chip;
+        $("smsin-" + k).focus();
+        return;
+      }
+      if (t.classList.contains("key")) {
+        const inp = $("ussdin-" + k);
+        if (t.dataset.key === "<") inp.value = inp.value.slice(0, -1);
+        else inp.value += t.dataset.key;
+        inp.focus();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const id = e.target.id || "";
+        if (id.startsWith("smsin-")) { e.preventDefault(); sendSms(id.slice(6)); }
+        if (id.startsWith("ussdin-")) { e.preventDefault(); sendUssd(id.slice(7)); }
+      }
+    });
+
+    // ---- polling: show SMS replies the backend "sent" ----
+    async function pollOnce() {
+      for (const p of PHONES) {
+        const k = p.key;
+        try {
+          const res = await fetch(`/api/channels/demo/inbox?phone=${encodeURIComponent(p.number)}&since=${state[k].lastId}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          (data.messages || []).forEach((m) => {
+            if (m.id > state[k].lastId) {
+              state[k].lastId = m.id;
+              addBubble(k, "in", m.message, { fromServer: true });
+            }
+          });
+        } catch (_) { /* backend asleep; try again */ }
+      }
+    }
+
+    async function resetDemo() {
+      try { await fetch("/api/channels/demo/reset", { method: "POST" }); } catch (_) {}
+      PHONES.forEach((p) => {
+        state[p.key] = { number: p.number, chat: [], lastId: 0, tab: "sms", unread: 0, session: [], ended: false, lastSms: "" };
+        setTab(p.key, "sms");
+        renderChat(p.key);
+        const mon = $("mon-" + p.key);
+        if (mon) mon.textContent = "Press Dial to start *123#";
+        const path = $("path-" + p.key);
+        if (path) path.textContent = "";
+      });
+    }
+
+    $("reset").addEventListener("click", resetDemo);
+
+    PHONES.forEach((p) => {
+      state[p.key].number = p.number;
+      setTab(p.key, "sms");
+      renderChat(p.key);
+    });
+
+    // Fresh slate on load, then poll for replies.
+    resetDemo().then(() => setInterval(pollOnce, 1300));
+  </script>
+</body>
+</html>

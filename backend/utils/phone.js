@@ -12,8 +12,7 @@ function normalizePhone(phone) {
 
 // Returns every equivalent form of a number so lookups match records that were
 // stored before normalization existed (e.g. "024..." vs "+23324...").
-function phoneVariants(phone) {
-  const normalized = normalizePhone(phone);
+function phoneVariants(phone) {  const normalized = normalizePhone(phone);
   const raw = String(phone || "")
     .trim()
     .replace(/\s+/g, "");
@@ -31,4 +30,12 @@ function phoneVariants(phone) {
   return [...variants].filter(Boolean);
 }
 
-module.exports = { normalizePhone, phoneVariants };
+// Demo phones (+233000000xxx) are used by the /demo page. They must never
+// receive real SMS or be matched against real marketplace users.
+const DEMO_PHONE_PREFIX = "+233000000";
+
+function isDemoPhone(phone) {
+  return normalizePhone(phone).startsWith(DEMO_PHONE_PREFIX);
+}
+
+module.exports = { normalizePhone, phoneVariants, isDemoPhone, DEMO_PHONE_PREFIX };

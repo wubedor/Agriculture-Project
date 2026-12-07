@@ -167,6 +167,10 @@ const findMatchingListings = async (
   const filter = {
     status: "active",
 
+    // Demo listings only match demo requests (and vice versa), so the
+    // simulator never touches real marketplace users.
+    demo: !!request.demo,
+
     crop: new RegExp(
       `^${escapeRegex(request.crop)}$`,
       "i"
@@ -178,17 +182,12 @@ const findMatchingListings = async (
   };
 
   // ==========================================
-  // MATCH BY REGION
+  // TOWN / REGION
   // ==========================================
-  if (request.location?.region) {
-    filter["location.region"] =
-      new RegExp(
-        `^${escapeRegex(
-          request.location.region
-        )}$`,
-        "i"
-      );
-  }
+  // Town is intentionally NOT used to filter matches. SMS/USSD only carry a
+  // town name (no GPS), so a buyer and farmer in different towns can still
+  // match on crop, price and quantity.
+  // (Previously this filtered by request.location.region.)
 
   // ==========================================
   // FIND FARMER LISTINGS
@@ -465,6 +464,9 @@ const matchListingToPendingRequests =
       const pendingRequests =
         await BuyerRequest.find({
           status: "pending",
+
+          // Keep demo listings matched only to demo requests.
+          demo: !!listing.demo,
 
           crop: new RegExp(
             `^${escapeRegex(

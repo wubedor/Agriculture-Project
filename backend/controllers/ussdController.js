@@ -6,6 +6,7 @@ const {
   matchBuyerRequest,
 } = require("../services/matchingService");
 const { sendSms } = require("../services/smsService");
+const { isDemoPhone } = require("../utils/phone");
 
 const UNITS = { "1": "kg", "2": "bags", "3": "crates", "4": "tonnes" };
 
@@ -25,6 +26,7 @@ async function createSell(phone, crop, quantity, unit, price, town) {
   const { user } = await findOrCreateByPhone(phone, "farmer");
   const listing = await Listing.create({
     farmer: user._id,
+    demo: isDemoPhone(phone),
     crop,
     quantity,
     unit,
@@ -44,6 +46,7 @@ async function createBuy(phone, crop, quantity, unit, price, town) {
   const { user } = await findOrCreateByPhone(phone, "buyer");
   const request = await BuyerRequest.create({
     buyer: user._id,
+    demo: isDemoPhone(phone),
     crop,
     quantity,
     unit,
@@ -63,6 +66,9 @@ const handleUssd = async (req, res) => {
   res.set("Content-Type", "text/plain");
   try {
     const phone = normalizePhone(req.body.phoneNumber || req.body.from || "");
+    if (!/^\+?\d{7,15}$/.test(phone)) {
+      return res.send(end("Invalid phone number. Please try again."));
+    }
     const text = String(req.body.text || "").trim();
     const parts = text === "" ? [] : text.split("*");
 
@@ -94,7 +100,7 @@ const handleUssd = async (req, res) => {
     if (!Number.isFinite(price) || price < 0) return res.send(end("Invalid price. Dial again."));
 
     if (parts.length === 5) return res.send(con("Enter town (e.g. Kumasi):"));
-    const town = String(parts.slice(5).join(" ") || "").trim(); // allow spaces in town
+    const town = String(parts[5] || "").trim(); // parts[6] is the confirm choice
     if (!town) return res.send(end("Town is required. Dial again."));
 
     if (parts.length === 6) {

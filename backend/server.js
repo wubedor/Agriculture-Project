@@ -1,6 +1,7 @@
 ﻿const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
+const path = require("path");
 
 dotenv.config();
 
@@ -34,6 +35,16 @@ const allowedOrigins = [
 
 if (process.env.CLIENT_URL) {
   allowedOrigins.push(process.env.CLIENT_URL);
+}
+
+// The /demo page is served by this same backend, so allow its own origin.
+const SELF_PORT = process.env.PORT || 5000;
+allowedOrigins.push(
+  `http://localhost:${SELF_PORT}`,
+  `http://127.0.0.1:${SELF_PORT}`
+);
+if (process.env.RENDER_EXTERNAL_URL) {
+  allowedOrigins.push(process.env.RENDER_EXTERNAL_URL);
 }
 
 app.use(
@@ -96,6 +107,12 @@ app.use("/api/outreach", outreachRoutes);
 app.use("/api/interests", interestRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/channels", channelRoutes);
+
+// ==========================================
+// DEMO PAGE (fake phones for SMS + USSD demos)
+// Open at /demo — no Africa's Talking account needed.
+// ==========================================
+app.use("/demo", express.static(path.join(__dirname, "public", "demo")));
 
 // ==========================================
 // UNKNOWN API ROUTE

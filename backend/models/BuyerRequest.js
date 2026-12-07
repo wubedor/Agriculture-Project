@@ -13,6 +13,17 @@ const buyerRequestSchema = new mongoose.Schema(
     },
 
     // ==========================================
+    // DEMO / SIMULATOR REQUEST
+    // ==========================================
+    // Created by the /demo fake phones so it only matches other demo records
+    // and never real users.
+    demo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    // ==========================================
     // PRODUCE REQUIRED
     // ==========================================
     crop: {

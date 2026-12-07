@@ -1,5 +1,8 @@
 const Listing = require("../models/Listing");
 const BuyerRequest = require("../models/BuyerRequest");
+const User = require("../models/User");
+const { sendSms } = require("./smsService");
+const { displayName } = require("./channelUserServices");
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -367,6 +370,30 @@ const matchBuyerRequest = async (
 
     await request.save();
 
+    const buyer = await User.findById(request.buyer).select("name phone");
+    const listing = bestMatch.listing;
+    const farmerPhone = farmer?.phone;
+    const buyerPhone = buyer?.phone;
+    const farmerLabel = displayName(farmer) || "A farmer";
+    const buyerLabel = displayName(buyer) || "A buyer";
+    const town = listing.location?.town || request.location?.town || "";
+
+    request.connectStatus = "pending";
+    await request.save();
+
+    if (farmerPhone) {
+      await sendSms(
+        farmerPhone,
+        `AgriConnect: Match! ${buyerLabel} wants ${listing.crop} ${listing.quantity}${listing.unit} @ GHS ${listing.minPrice} in ${town}. Reply YES to connect.`
+      );
+    }
+    if (buyerPhone) {
+      await sendSms(
+        buyerPhone,
+        `AgriConnect: Match! ${farmerLabel} has ${listing.crop} ${listing.quantity}${listing.unit} @ GHS ${listing.minPrice} in ${town}. Reply YES to connect.`
+      );
+    }
+
     // ==========================================
     // RETURN MATCH INFORMATION
     // ==========================================
@@ -495,6 +522,30 @@ const matchListingToPendingRequests =
           listing._id;
 
         await request.save();
+
+        const buyer = await User.findById(request.buyer).select("name phone");
+        const farmer = await User.findById(listing.farmer).select("name phone");
+        const farmerPhone = farmer?.phone;
+        const buyerPhone = buyer?.phone;
+        const farmerLabel = displayName(farmer) || "A farmer";
+        const buyerLabel = displayName(buyer) || "A buyer";
+        const town = listing.location?.town || request.location?.town || "";
+
+        request.connectStatus = "pending";
+        await request.save();
+
+        if (farmerPhone) {
+          await sendSms(
+            farmerPhone,
+            `AgriConnect: Match! ${buyerLabel} wants ${listing.crop} ${listing.quantity}${listing.unit} @ GHS ${listing.minPrice} in ${town}. Reply YES to connect.`
+          );
+        }
+        if (buyerPhone) {
+          await sendSms(
+            buyerPhone,
+            `AgriConnect: Match! ${farmerLabel} has ${listing.crop} ${listing.quantity}${listing.unit} @ GHS ${listing.minPrice} in ${town}. Reply YES to connect.`
+          );
+        }
 
         console.log(
           `Buyer request ${request._id} matched with listing ${listing._id}`

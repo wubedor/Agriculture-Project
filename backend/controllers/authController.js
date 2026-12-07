@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const User = require("../models/User");
+const { normalizePhone, phoneVariants } = require("../utils/phone");
 
 // ==========================================
 // CREATE JWT TOKEN
@@ -86,7 +87,7 @@ const registerUser = async (req, res) => {
     // CHECK IF PHONE ALREADY EXISTS
     // ==========================================
     const existingPhone = await User.findOne({
-      phone: phone.trim(),
+      phone: { $in: phoneVariants(phone) },
     });
 
     if (existingPhone) {
@@ -107,7 +108,7 @@ const registerUser = async (req, res) => {
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
-      phone: phone.trim(),
+      phone: normalizePhone(phone),
       password: hashedPassword,
       role,
       location: {
@@ -224,6 +225,13 @@ const loginUser = async (req, res) => {
     // ==========================================
     // CHECK PASSWORD
     // ==========================================
+    if (!user.password) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
     const passwordMatch = await bcrypt.compare(
       password,
       user.password

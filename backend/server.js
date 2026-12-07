@@ -16,6 +16,7 @@ const notificationRoutes = require("./routes/notificationRoutes");
 dotenv.config();
 
 const app = express();
+app.use(express.urlencoded({ extended: false }));
 
 // ==========================================
 // CORS CONFIGURATION
@@ -35,7 +36,7 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  })
+  }),
 );
 
 // ==========================================
@@ -59,6 +60,7 @@ app.use("/api/agent", agentRoutes);
 app.use("/api/outreach", outreachRoutes);
 app.use("/api/interests", interestRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/channels", require("./routes/channelRoutes"));
 
 // ==========================================
 // HEALTH CHECK

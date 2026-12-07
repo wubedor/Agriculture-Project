@@ -1,20 +1,24 @@
 const mongoose = require("mongoose");
+const { normalizePhone } = require("../utils/phone");
 
 const userSchema = new mongoose.Schema(
   {
-    // ==========================================
     // BASIC USER INFORMATION
-    // ==========================================
+
     name: {
       type: String,
       required: true,
       trim: true,
+      default: function () {
+        return this.phone || "User";
+      },
     },
 
     email: {
       type: String,
-      required: true,
+      required: false,
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
@@ -24,27 +28,26 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
+      set: normalizePhone,
     },
 
     password: {
       type: String,
-      required: true,
+      required: false,
       minlength: 6,
     },
 
-    // ==========================================
     // USER ROLE
     // ONLY FARMER OR BUYER
-    // ==========================================
+
     role: {
       type: String,
       enum: ["farmer", "buyer"],
       required: true,
     },
 
-    // ==========================================
     // USER LOCATION
-    // ==========================================
+
     location: {
       town: {
         type: String,
@@ -75,7 +78,7 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 module.exports = mongoose.model("User", userSchema);

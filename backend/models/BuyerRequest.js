@@ -127,6 +127,25 @@ const buyerRequestSchema = new mongoose.Schema(
       ref: "Listing",
       default: null,
     },
+
+    // ==========================================
+    // SMS CONNECT HANDSHAKE
+    // ==========================================
+    // When a match is found we SMS both sides asking them to reply YES.
+    // pending   = offer sent, waiting for YES/NO
+    // connected = at least one side confirmed, contacts shared
+    // declined  = the match was rejected
+    // ==========================================
+    connectStatus: {
+      type: String,
+      enum: ["pending", "connected", "declined"],
+      default: null,
+      index: true,
+    },
+
+    connectedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,

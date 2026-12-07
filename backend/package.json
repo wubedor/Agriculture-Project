@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^0.85.1",
+    "africastalking": "^0.8.4",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

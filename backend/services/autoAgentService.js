@@ -75,6 +75,45 @@ const autoAdviseForListing = async (listingId) => {
       // No candidate buyers, so there is nothing to advise yet.
       if (requests.length === 0) return;
 
+      // ==========================================
+      // ALERT WAITING BUYERS (REVERSE MATCH)
+      // A farmer just posted produce that buyers
+      // were already waiting for. Notify each
+      // matching buyer so a request posted earlier
+      // still gets an alert when produce appears.
+      // This runs before the AI ranking so buyers
+      // are alerted even if the model call fails.
+      // ==========================================
+      const farmerName =
+        listing.farmer.name || "A farmer";
+      const farmerPhone = listing.farmer.phone || "";
+      const townLabel =
+        listing.location?.town || "your area";
+      const priceLabel = Number(
+        listing.minPrice
+      ).toFixed(2);
+      const alertedBuyers = new Set();
+
+      requests.forEach((requestDoc) => {
+        const buyerId = requestDoc.buyer?._id;
+
+        if (!buyerId) return;
+        if (alertedBuyers.has(String(buyerId))) return;
+
+        alertedBuyers.add(String(buyerId));
+
+        notify({
+          user: buyerId,
+          type: "listing_match",
+          title: `A farmer just listed ${listing.crop} you requested`,
+          body: `${farmerName} listed ${listing.quantity} ${listing.unit} of ${listing.crop} at GH₵${priceLabel}/${listing.unit} in ${townLabel}.`,
+          counterpartyName: farmerName,
+          phone: farmerPhone,
+          listing: listing._id,
+          buyerRequest: requestDoc._id,
+        });
+      });
+
       const agentListing = {
         crop: listing.crop,
         quantity: listing.quantity,
